@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MessageCircle, X, Send, Bot, User } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -29,6 +30,11 @@ interface PromptExample {
   isActive: boolean;
   displayOrder: number;
   timestamp: string;
+}
+
+function closeUnmatchedBoldMarkdown(content: string): string {
+  const boldMarkers = content.match(/(?<!\\)\*\*/g) ?? [];
+  return boldMarkers.length % 2 === 1 ? `${content}**` : content;
 }
 
 export default function ChatInterface() {
@@ -191,7 +197,29 @@ export default function ChatInterface() {
                     : "bg-white text-gray-800 rounded-tl-md shadow-sm"
                     }`}
                 >
-                  <p className="text-xs sm:text-sm leading-relaxed">{message.content}</p>
+                  {message.isUser ? (
+                    <p className="text-xs sm:text-sm leading-relaxed">{message.content}</p>
+                  ) : (
+                    <div className="text-xs sm:text-sm leading-relaxed [&>*+*]:mt-2">
+                      <ReactMarkdown
+                        components={{
+                          p: ({ children }) => <p>{children}</p>,
+                          strong: ({ children }) => <strong className="font-bold">{children}</strong>,
+                          em: ({ children }) => <em>{children}</em>,
+                          ul: ({ children }) => <ul className="list-disc space-y-1 pl-5">{children}</ul>,
+                          ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5">{children}</ol>,
+                          li: ({ children }) => <li>{children}</li>,
+                          a: ({ href, children }) => (
+                            <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+                              {children}
+                            </a>
+                          ),
+                        }}
+                      >
+                        {closeUnmatchedBoldMarkdown(message.content)}
+                      </ReactMarkdown>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

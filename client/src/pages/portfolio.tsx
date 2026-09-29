@@ -18,6 +18,7 @@ import {
   Users,
   ExternalLink,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -99,6 +100,11 @@ interface Message {
   isContactResponse?: boolean;
   isSkillsResponse?: boolean;
   isIntroductionResponse?: boolean;
+}
+
+function closeUnmatchedBoldMarkdown(content: string): string {
+  const boldMarkers = content.match(/(?<!\\)\*\*/g) ?? [];
+  return boldMarkers.length % 2 === 1 ? `${content}**` : content;
 }
 
 export default function Portfolio() {
@@ -858,9 +864,25 @@ export default function Portfolio() {
                     </p>
                   ) : (
                     !message.isProjectResponse && !message.isExperienceResponse && !message.isContactResponse && !message.isSkillsResponse && !message.isIntroductionResponse && (
-                      <p className="leading-relaxed whitespace-pre-wrap mt-4">
-                        {message.content}
-                      </p>
+                      <div className="leading-relaxed mt-4 [&>*+*]:mt-3">
+                        <ReactMarkdown
+                          components={{
+                            p: ({ children }) => <p>{children}</p>,
+                            strong: ({ children }) => <strong className="font-bold">{children}</strong>,
+                            em: ({ children }) => <em>{children}</em>,
+                            ul: ({ children }) => <ul className="list-disc space-y-1 pl-6">{children}</ul>,
+                            ol: ({ children }) => <ol className="list-decimal space-y-1 pl-6">{children}</ol>,
+                            li: ({ children }) => <li>{children}</li>,
+                            a: ({ href, children }) => (
+                              <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+                                {children}
+                              </a>
+                            ),
+                          }}
+                        >
+                          {closeUnmatchedBoldMarkdown(message.content)}
+                        </ReactMarkdown>
+                      </div>
                     )
                   )}
 

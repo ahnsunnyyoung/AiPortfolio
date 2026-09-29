@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { storage } from "./storage";
 import { formatPeriod } from "../shared/period";
 
@@ -98,6 +98,7 @@ Guidelines:
 - Be warm, professional, and helpful
 - If you don't have specific information to answer a question, be honest about it
 - For project-specific questions, provide comprehensive details from the projects data
+- Keep answers concise, but always finish the final sentence; never stop mid-sentence
 - Use the conversation history for context but don't repeat previous answers unless relevant
 
 Remember: You are representing Sunyoung based on the specific training data provided. Stay true to that information.`;
@@ -107,9 +108,20 @@ Remember: You are representing Sunyoung based on the specific training data prov
       contents: userQuestion,
       config: {
         systemInstruction: systemPrompt,
-        maxOutputTokens: 500,
+          maxOutputTokens: 4000,
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.MINIMAL,
+          },
         temperature: 0.7,
       },
+    });
+
+    const candidate = response.candidates?.[0];
+    console.info("Gemini answer metadata:", {
+      finishReason: candidate?.finishReason,
+      outputTokens: response.usageMetadata?.candidatesTokenCount,
+        thinkingTokens: response.usageMetadata?.thoughtsTokenCount,
+      answerLength: response.text?.length ?? 0,
     });
 
     return response.text || "I'd be happy to help! Could you ask me something specific?";
