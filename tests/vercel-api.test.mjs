@@ -51,7 +51,7 @@ pool.query = async (sql, params = []) => {
   throw new Error(`Unexpected query: ${sql}`);
 };
 
-const { default: handler } = await import("../api/[...path].ts");
+const { default: handler } = await import("../api/index.ts");
 const server = createServer(handler);
 server.listen(0, "127.0.0.1");
 await once(server, "listening");

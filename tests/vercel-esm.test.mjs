@@ -27,7 +27,7 @@ for (const directory of ["api", "server", "shared"]) {
 
 test("compiled Vercel function resolves ESM imports and serves health", async () => {
   process.env.DATABASE_URL = "postgresql://test:test@localhost/test";
-  const { default: handler } = await import(pathToFileURL(join(output, "api", "[...path].js")).href);
+  const { default: handler } = await import(pathToFileURL(join(output, "api", "index.js")).href);
   const server = createServer(handler);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

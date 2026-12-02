@@ -1,6 +1,6 @@
 # Vercel 배포
 
-Vite 프런트엔드는 정적 파일로 제공되며, `api/[...path].ts`는 Express API를 Vercel Function으로 실행합니다. API에는 기존 PostgreSQL 데이터베이스와 Gemini API 키가 여전히 필요합니다.
+Vite 프런트엔드는 정적 파일로 제공되며, `api/index.ts`는 Express API를 Vercel Function으로 실행합니다. `vercel.json`의 rewrite가 모든 `/api/*` 요청을 이 함수 하나로 보내며, Express는 원래 경로를 그대로 받습니다. API에는 기존 PostgreSQL 데이터베이스와 Gemini API 키가 여전히 필요합니다.
 
 1. 데이터베이스를 백업한 뒤 기존 앱이 사용하는 PostgreSQL에 `migrations/vercel-serverless.sql`을 실행합니다. 관리자 세션과 요청 제한을 공유하는 테이블이 추가됩니다. 운영 데이터베이스에서 `drizzle-kit push`를 실행하기 전에 제안된 변경 내용을 반드시 검토하세요.
 2. 기존 Render 앱이 이 데이터베이스에 연결하여 한 번 이상 정상 시작되었는지 확인합니다. 기존 대화 세션 마이그레이션을 완료하기 위한 단계입니다. 서버리스 함수는 콜드 스타트마다 이를 반복하지 않습니다.
