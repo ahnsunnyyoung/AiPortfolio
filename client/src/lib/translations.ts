@@ -26,17 +26,26 @@ export interface Translations {
   // Personal card
   experienceYears: string;
   technologies: string;
+  colleagueFeedbackTitle: string;
+  colleagueFeedbackAnonymous: string;
 
   // Buttons
   askMore: string;
   learnMore: string;
   hide: string;
   show: string;
+  showMoreCount: string; // {count} is replaced at runtime
+  showLess: string;
 
+  // Templates: {title}, {position}, {company} are replaced at runtime.
   tellMeMoreProject: string;
   tellMeMoreExperience: string;
   project: string;
   roleAt: string;
+  projectLabel: string;
+  experienceLabel: string;
+  present: string;
+  moreDetailsSoon: string;
 
   // Contact info
   email: string;
@@ -81,16 +90,24 @@ export const translations: Record<string, Translations> = {
 
     experienceYears: "experience",
     technologies: "Technologies",
+    colleagueFeedbackTitle: "What colleagues say",
+    colleagueFeedbackAnonymous: "Shared anonymously",
 
     askMore: "Ask more",
     learnMore: "Learn more",
     hide: "Hide",
     show: "Show",
+    showMoreCount: "Show {count} more",
+    showLess: "Show less",
 
-    tellMeMoreProject: "Tell me more details about the",
-    tellMeMoreExperience: "Tell me more details about the",
+    tellMeMoreProject: "Tell me more details about the {title} project",
+    tellMeMoreExperience: "Tell me more details about the {position} role at {company}",
     project: "project",
     roleAt: "role at",
+    projectLabel: "Project",
+    experienceLabel: "Experience",
+    present: "Present",
+    moreDetailsSoon: "More details will be available soon.",
 
     email: "Email",
     linkedin: "LinkedIn",
@@ -134,16 +151,24 @@ export const translations: Record<string, Translations> = {
 
     experienceYears: "경험",
     technologies: "스킬",
+    colleagueFeedbackTitle: "동료들의 이야기",
+    colleagueFeedbackAnonymous: "익명으로 공유됨",
 
     askMore: "더 알아보기",
     learnMore: "자세히 보기",
     hide: "숨기기",
     show: "보기",
+    showMoreCount: "{count}개 더 보기",
+    showLess: "접기",
 
-    tellMeMoreProject: "프로젝트에 대해 더 자세히 알려주세요",
-    tellMeMoreExperience: "에서의 업무에 대해 더 자세히 알려주세요",
+    tellMeMoreProject: "{title} 프로젝트에 대해 더 자세히 알려주세요",
+    tellMeMoreExperience: "{company}에서의 {position} 업무에 대해 더 자세히 알려주세요",
     project: "프로젝트",
     roleAt: "역할을",
+    projectLabel: "프로젝트",
+    experienceLabel: "경력",
+    present: "현재",
+    moreDetailsSoon: "자세한 내용은 곧 업데이트될 예정입니다.",
 
     email: "Email",
     linkedin: "LinkedIn",
@@ -184,16 +209,24 @@ export const translations: Record<string, Translations> = {
 
     experienceYears: "Erfahrung",
     technologies: "Technologien",
+    colleagueFeedbackTitle: "Was Kollegen sagen",
+    colleagueFeedbackAnonymous: "Anonym geteilt",
 
     askMore: "Mehr erfahren",
     learnMore: "Mehr lernen",
     hide: "Verstecken",
     show: "Zeigen",
+    showMoreCount: "{count} weitere anzeigen",
+    showLess: "Weniger anzeigen",
 
-    tellMeMoreProject: "Erzähl mir mehr Details über das",
-    tellMeMoreExperience: "Erzähl mir mehr Details über die",
+    tellMeMoreProject: "Erzähl mir mehr Details über das Projekt {title}",
+    tellMeMoreExperience: "Erzähl mir mehr Details über die Rolle als {position} bei {company}",
     project: "Projekt",
     roleAt: "Rolle bei",
+    projectLabel: "Projekt",
+    experienceLabel: "Berufserfahrung",
+    present: "Heute",
+    moreDetailsSoon: "Weitere Details folgen in Kürze.",
 
     email: "E-Mail",
     linkedin: "LinkedIn",
@@ -234,16 +267,24 @@ export const translations: Record<string, Translations> = {
 
     experienceYears: "ervaring",
     technologies: "Technologieën",
+    colleagueFeedbackTitle: "Wat collega's zeggen",
+    colleagueFeedbackAnonymous: "Anoniem gedeeld",
 
     askMore: "Meer weten",
     learnMore: "Meer leren",
     hide: "Verbergen",
     show: "Tonen",
+    showMoreCount: "{count} meer tonen",
+    showLess: "Minder tonen",
 
-    tellMeMoreProject: "Vertel me meer details over het",
-    tellMeMoreExperience: "Vertel me meer details over de",
+    tellMeMoreProject: "Vertel me meer details over het project {title}",
+    tellMeMoreExperience: "Vertel me meer details over de rol als {position} bij {company}",
     project: "project",
     roleAt: "rol bij",
+    projectLabel: "Project",
+    experienceLabel: "Werkervaring",
+    present: "Heden",
+    moreDetailsSoon: "Meer details volgen binnenkort.",
 
     email: "E-mail",
     linkedin: "LinkedIn",
@@ -284,16 +325,24 @@ export const translations: Record<string, Translations> = {
 
     experienceYears: "Expérience",
     technologies: "Technologies",
+    colleagueFeedbackTitle: "Ce que disent mes collègues",
+    colleagueFeedbackAnonymous: "Partagé anonymement",
 
     askMore: "En savoir plus",
     learnMore: "En savoir plus",
     hide: "Masquer",
     show: "Afficher",
+    showMoreCount: "Afficher {count} de plus",
+    showLess: "Afficher moins",
 
-    tellMeMoreProject: "Racontez-moi plus de détails sur le",
-    tellMeMoreExperience: "Racontez-moi plus de détails sur la",
+    tellMeMoreProject: "Racontez-moi plus de détails sur le projet {title}",
+    tellMeMoreExperience: "Racontez-moi plus de détails sur le poste de {position} chez {company}",
     project: "projet",
     roleAt: "rôle à",
+    projectLabel: "Projet",
+    experienceLabel: "Expérience",
+    present: "Présent",
+    moreDetailsSoon: "Plus de détails seront bientôt disponibles.",
 
     email: "Email",
     linkedin: "LinkedIn",

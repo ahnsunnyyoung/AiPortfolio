@@ -1,5 +1,6 @@
 import { ExternalLink, Calendar } from "lucide-react";
 import { formatPeriod } from "@shared/period";
+import { useLanguage } from "@/hooks/useLanguage";
 
 interface Project {
   id: number;
@@ -25,6 +26,7 @@ interface ProjectCardProps {
 }
 
 export default function ProjectCard({ project }: ProjectCardProps) {
+  const { t } = useLanguage();
   const getInitials = (title: string) => {
     return title
       .split(' ')
@@ -62,7 +64,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
           )}
           <div className="flex items-center gap-2 text-xs text-gray-500">
             <Calendar className="w-3 h-3" />
-            <span>{formatPeriod(project)}</span>
+            <span>{formatPeriod(project, t.present)}</span>
           </div>
         </div>
       </div>
@@ -75,7 +77,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
       {/* Technologies */}
       {project.tech && (
         <div className="mb-3">
-          <p className="text-xs text-gray-500 mb-1">Technologies</p>
+          <p className="text-xs text-gray-500 mb-1">{t.technologies}</p>
           <p className="text-sm text-gray-700 font-medium">
             {project.tech}
           </p>
@@ -84,7 +86,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
 
       {/* Footer */}
       <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-        <span className="text-xs text-gray-400">Project</span>
+        <span className="text-xs text-gray-400">{t.projectLabel}</span>
         {project.moreLink && (
           <a
             href={project.moreLink}

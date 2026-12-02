@@ -177,7 +177,10 @@ Organize it under Introduction, Knowledge, Projects, Experience, and Skills head
 Keep exact facts such as names, dates, companies, technologies, responsibilities, and URLs.
 Remove repetition and marketing language. Do not invent or omit important facts.
 This summary will be used as the primary context for future answers.`,
-      maxOutputTokens: 4000,
+      maxOutputTokens: 8000,
+      thinkingConfig: {
+        thinkingLevel: ThinkingLevel.MINIMAL,
+      },
       temperature: 0.2,
     },
   });
@@ -185,6 +188,9 @@ This summary will be used as the primary context for future answers.`,
   const summary = response.text?.trim();
   if (!summary) {
     throw new Error("Gemini returned an empty knowledge summary.");
+  }
+  if (response.candidates?.[0]?.finishReason === "MAX_TOKENS") {
+    throw new Error("Gemini knowledge summary was truncated. Please try again.");
   }
   return summary;
 }

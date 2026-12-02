@@ -104,9 +104,23 @@ export const introduction = pgTable("introduction", {
   img: text("img"),
   name: text("name"),
   title: text("title"),
+  company: text("company"),
+  companyWebsite: text("company_website"),
   location: text("location"),
   experience: text("experience"),
   technologies: text("technologies"),
+  isActive: boolean("is_active").default(true).notNull(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+});
+
+// Anonymous colleague feedback shown with the introduction. Contributors are identified only by their relationship to me.
+export const colleagueFeedback = pgTable("colleague_feedback", {
+  id: serial("id").primaryKey(),
+  relationship: text("relationship").notNull(), // e.g. "Senior Web Engineer"
+  context: text("context"), // e.g. "Same team"
+  theme: text("theme").notNull(), // e.g. "Ownership"
+  content: text("content").notNull(),
+  displayOrder: integer("display_order").default(0).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
 });
@@ -215,9 +229,20 @@ export const insertIntroductionSchema = createInsertSchema(introduction).pick({
   img: true,
   name: true,
   title: true,
+  company: true,
+  companyWebsite: true,
   location: true,
   experience: true,
   technologies: true,
+  isActive: true,
+});
+
+export const insertColleagueFeedbackSchema = createInsertSchema(colleagueFeedback).pick({
+  relationship: true,
+  context: true,
+  theme: true,
+  content: true,
+  displayOrder: true,
   isActive: true,
 });
 
@@ -246,6 +271,8 @@ export type Skill = typeof skills.$inferSelect;
 export type InsertSkill = z.infer<typeof insertSkillSchema>;
 export type Introduction = typeof introduction.$inferSelect;
 export type InsertIntroduction = z.infer<typeof insertIntroductionSchema>;
+export type ColleagueFeedback = typeof colleagueFeedback.$inferSelect;
+export type InsertColleagueFeedback = z.infer<typeof insertColleagueFeedbackSchema>;
 export type Translation = typeof translations.$inferSelect;
 export type InsertTranslation = z.infer<typeof insertTranslationSchema>;
 export type KnowledgeSummary = typeof knowledgeSummaries.$inferSelect;

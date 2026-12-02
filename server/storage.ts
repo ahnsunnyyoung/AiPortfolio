@@ -1,4 +1,4 @@
-import { trainingData, conversations, projects, experiences, promptExamples, contacts, skillCategories, skills, introduction, translations, knowledgeSummaries, type TrainingData, type InsertTrainingData, type Conversation, type InsertConversation, type Project, type InsertProject, type Experience, type InsertExperience, type PromptExample, type InsertPromptExample, type Contact, type InsertContact, type SkillCategory, type InsertSkillCategory, type Skill, type InsertSkill, type Introduction, type InsertIntroduction, type Translation, type InsertTranslation, type KnowledgeSummary } from "../shared/schema.js";
+import { trainingData, conversations, projects, experiences, promptExamples, contacts, skillCategories, skills, introduction, colleagueFeedback, translations, knowledgeSummaries, type TrainingData, type InsertTrainingData, type Conversation, type InsertConversation, type Project, type InsertProject, type Experience, type InsertExperience, type PromptExample, type InsertPromptExample, type Contact, type InsertContact, type SkillCategory, type InsertSkillCategory, type Skill, type InsertSkill, type Introduction, type InsertIntroduction, type ColleagueFeedback, type InsertColleagueFeedback, type Translation, type InsertTranslation, type KnowledgeSummary } from "../shared/schema.js";
 import { db } from "./db.js";
 import { desc, eq, asc, and } from "drizzle-orm";
 import { isNull } from "drizzle-orm";
@@ -44,6 +44,11 @@ export interface IStorage {
   // Introduction management
   getIntroduction(): Promise<Introduction | undefined>;
   updateIntroduction(data: InsertIntroduction): Promise<Introduction>;
+  // Colleague feedback management
+  getActiveColleagueFeedback(): Promise<ColleagueFeedback[]>;
+  addColleagueFeedback(data: InsertColleagueFeedback): Promise<ColleagueFeedback>;
+  updateColleagueFeedback(id: number, data: InsertColleagueFeedback): Promise<ColleagueFeedback | undefined>;
+  deleteColleagueFeedback(id: number): Promise<void>;
   // Translation management
   getCachedTranslation(originalText: string, language: string, context?: string): Promise<Translation | undefined>;
   addTranslation(translation: InsertTranslation): Promise<Translation>;
@@ -331,6 +336,32 @@ export class DatabaseStorage implements IStorage {
       .values({ ...data, isActive: true })
       .returning();
     return created;
+  }
+
+  async getActiveColleagueFeedback(): Promise<ColleagueFeedback[]> {
+    return db
+      .select()
+      .from(colleagueFeedback)
+      .where(eq(colleagueFeedback.isActive, true))
+      .orderBy(asc(colleagueFeedback.displayOrder), asc(colleagueFeedback.id));
+  }
+
+  async addColleagueFeedback(data: InsertColleagueFeedback): Promise<ColleagueFeedback> {
+    const [created] = await db.insert(colleagueFeedback).values(data).returning();
+    return created;
+  }
+
+  async updateColleagueFeedback(id: number, data: InsertColleagueFeedback): Promise<ColleagueFeedback | undefined> {
+    const [updated] = await db
+      .update(colleagueFeedback)
+      .set(data)
+      .where(eq(colleagueFeedback.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteColleagueFeedback(id: number): Promise<void> {
+    await db.delete(colleagueFeedback).where(eq(colleagueFeedback.id, id));
   }
 
   async getCachedTranslation(originalText: string, language: string, context?: string): Promise<Translation | undefined> {

@@ -1,5 +1,6 @@
 import { ExternalLink, MapPin, Calendar } from "lucide-react";
 import { formatPeriod } from "@shared/period";
+import { useLanguage } from "@/hooks/useLanguage";
 
 interface Experience {
   id: number;
@@ -25,6 +26,7 @@ interface ExperienceCardProps {
 }
 
 export default function ExperienceCard({ experience }: ExperienceCardProps) {
+  const { t } = useLanguage();
   const getInitials = (company: string) => {
     return company
       .split(' ')
@@ -60,7 +62,7 @@ export default function ExperienceCard({ experience }: ExperienceCardProps) {
           </p>
           <div className="flex items-center gap-2 text-xs text-gray-500">
             <Calendar className="w-3 h-3" />
-            <span>{formatPeriod(experience)}</span>
+            <span>{formatPeriod(experience, t.present)}</span>
           </div>
           {experience.location && (
             <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
@@ -81,7 +83,7 @@ export default function ExperienceCard({ experience }: ExperienceCardProps) {
       {/* Skills */}
       {experience.skills && (
         <div className="mb-3">
-          <p className="text-xs text-gray-500 mb-1">Technologies</p>
+          <p className="text-xs text-gray-500 mb-1">{t.technologies}</p>
           <p className="text-sm text-gray-700 font-medium">
             {experience.skills}
           </p>
@@ -90,7 +92,7 @@ export default function ExperienceCard({ experience }: ExperienceCardProps) {
 
       {/* Footer */}
       <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-        <span className="text-xs text-gray-400">Experience</span>
+        <span className="text-xs text-gray-400">{t.experienceLabel}</span>
         {experience.website && (
           <a
             href={experience.website}

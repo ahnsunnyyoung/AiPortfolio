@@ -3,6 +3,7 @@ import type { Response } from "express";
 
 export const INTRODUCTION_CACHE_TAG = "portfolio-introduction";
 export const PROMPTS_CACHE_TAG = "portfolio-prompts";
+export const COLLEAGUE_FEEDBACK_CACHE_TAG = "portfolio-colleague-feedback";
 
 export function cachePublicResponse(res: Response, tag: string): void {
   if (process.env.VERCEL !== "1") return;

@@ -17,6 +17,9 @@ import {
   Globe,
   Users,
   ExternalLink,
+  Building2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { apiRequest } from "@/lib/queryClient";
@@ -26,6 +29,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import ProjectCard from "@/components/ProjectCard";
 import ExperienceCard from "@/components/ExperienceCard";
 import LanguageSelector from "@/components/LanguageSelector";
+import ColleagueFeedback from "@/components/ColleagueFeedback";
 import { formatPeriod } from "@shared/period";
 
 interface Project {
@@ -47,6 +51,17 @@ interface Project {
   width: string;
   detailedContent?: string;
 }
+
+// Skill categories are user-defined, so styling is assigned by position.
+const SKILL_GROUP_STYLES = [
+  { icon: Monitor, iconClass: "text-blue-600", chipClass: "bg-blue-50 text-blue-700" },
+  { icon: Server, iconClass: "text-green-600", chipClass: "bg-green-50 text-green-700" },
+  { icon: Brain, iconClass: "text-purple-600", chipClass: "bg-purple-50 text-purple-700" },
+  { icon: Wrench, iconClass: "text-orange-600", chipClass: "bg-orange-50 text-orange-700" },
+  { icon: Globe, iconClass: "text-indigo-600", chipClass: "bg-indigo-50 text-indigo-700" },
+  { icon: Users, iconClass: "text-pink-600", chipClass: "bg-pink-50 text-pink-700" },
+  { icon: Code, iconClass: "text-gray-600", chipClass: "bg-gray-100 text-gray-700" },
+];
 
 interface Experience {
   id: number;
@@ -87,14 +102,7 @@ interface Message {
     linkedin: string;
     github: string;
   };
-  skills?: {
-    programming: string[];
-    frontend: string[];
-    backend: string[];
-    tools: string[];
-    languages: string[];
-    "soft skills": string[];
-  };
+  skillGroups?: { name: string; skills: string[] }[];
   isProjectResponse?: boolean;
   isExperienceResponse?: boolean;
   isContactResponse?: boolean;
@@ -124,6 +132,7 @@ export default function Portfolio() {
   const [isThinking, setIsThinking] = useState(false);
   const [isDisplayingResponse, setIsDisplayingResponse] = useState(false);
   const [cachedPromptExamples, setCachedPromptExamples] = useState<PromptExample[]>([]);
+  const [expandedListIds, setExpandedListIds] = useState<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const welcomeMessageShown = useRef(false);
@@ -224,7 +233,7 @@ export default function Portfolio() {
           projects: data.projects,
           experiences: data.experiences,
           contacts: data.contacts,
-          skills: data.skills,
+          skillGroups: data.skillGroups,
           isProjectResponse: data.isProjectResponse,
           isExperienceResponse: data.isExperienceResponse,
           isContactResponse: data.isContactResponse,
@@ -385,6 +394,51 @@ export default function Portfolio() {
     }
   };
 
+  // Long project/experience lists start collapsed to keep the chat compact.
+  const COLLAPSED_LIST_SIZE = 3;
+
+  const visibleListItems = <T,>(messageId: string, items: T[]): T[] =>
+    items.length <= 1 || expandedListIds.has(messageId)
+      ? items
+      : items.slice(0, COLLAPSED_LIST_SIZE);
+
+  const toggleListExpanded = (messageId: string) => {
+    setExpandedListIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(messageId)) {
+        next.delete(messageId);
+      } else {
+        next.add(messageId);
+      }
+      return next;
+    });
+  };
+
+  const renderListToggle = (messageId: string, total: number) => {
+    if (total <= COLLAPSED_LIST_SIZE) return null;
+    const isListExpanded = expandedListIds.has(messageId);
+    return (
+      <button
+        type="button"
+        onClick={() => toggleListExpanded(messageId)}
+        aria-expanded={isListExpanded}
+        className="w-full flex items-center justify-center gap-1 py-1.5 text-xs font-medium text-blue-600 border border-dashed border-blue-200 rounded-xl hover:bg-blue-50 transition-colors"
+      >
+        {isListExpanded ? (
+          <>
+            {t.showLess}
+            <ChevronUp className="w-3.5 h-3.5" />
+          </>
+        ) : (
+          <>
+            {t.showMoreCount.replace("{count}", String(total - COLLAPSED_LIST_SIZE))}
+            <ChevronDown className="w-3.5 h-3.5" />
+          </>
+        )}
+      </button>
+    );
+  };
+
   if (!isExpanded) {
     // Initial state - just logo and prompt
     return (
@@ -532,7 +586,7 @@ export default function Portfolio() {
                   )}
                 </div>
                 <div
-                  className={`rounded-2xl px-3 sm:px-6 py-3 sm:py-4 ${
+                  className={`min-w-0 rounded-2xl px-3 sm:px-6 py-3 sm:py-4 ${
                     message.isProjectResponse || message.isExperienceResponse
                       ? "max-w-5xl"
                       : "max-w-2xl"
@@ -544,53 +598,31 @@ export default function Portfolio() {
                 >
                   {/* Project List Display */}
                   {message.isProjectResponse && message.projects && (
-                    <div className="space-y-4">
+                    <div className={message.projects.length > 1 ? "space-y-2" : "space-y-4"}>
                       {/* Introduction text first only for multiple projects (list view) */}
                       {message.projects.length > 1 && (
                         <p className="text-sm leading-relaxed">{message.content}</p>
                       )}
-                      {message.projects.map((project) => (
+                      {visibleListItems(message.id, message.projects).map((project) => (
                         <div key={project.id}>
                           {/* Basic Project Info (for initial list view) */}
                           {message.projects && message.projects.length > 1 && (
-                            <div className="bg-white rounded-lg border border-gray-200 p-4">
+                            <div className="bg-white rounded-xl border border-gray-200 p-3 shadow-sm">
                               <div className="flex justify-between items-start gap-3">
-                                <div className="flex-1">
-                                  <h4 className="font-semibold text-gray-800 text-lg">
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="text-sm font-semibold text-gray-800 truncate">
                                     {project.title}
                                   </h4>
-                                  <p className="text-gray-600 text-sm mb-1">
-                                    {formatPeriod(project)}
+                                  <p className="text-[11px] text-gray-500">
+                                    {formatPeriod(project, t.present)}
                                   </p>
-                                  <p className="text-gray-700 text-sm">
+                                  <p className="text-xs text-gray-600 leading-relaxed mt-1 line-clamp-2">
                                     {project.summary}
                                   </p>
                                 </div>
                                 <button
-                                  onClick={async () => {
-                                    const originalContent = `Tell me more details about the ${project.title} project`;
-                                    
-                                    // Translate the user message if not English
-                                    let translatedContent = originalContent;
-                                    if (language !== 'en') {
-                                      try {
-                                        const response = await fetch('/api/translate', {
-                                          method: 'POST',
-                                          headers: { 'Content-Type': 'application/json' },
-                                          body: JSON.stringify({
-                                            text: originalContent,
-                                            targetLanguage: language,
-                                            context: 'user_question'
-                                          })
-                                        });
-                                        const data = await response.json();
-                                        if (data.success) {
-                                          translatedContent = data.translatedText;
-                                        }
-                                      } catch (error) {
-                                        console.error('Translation failed:', error);
-                                      }
-                                    }
+                                  onClick={() => {
+                                    const translatedContent = t.tellMeMoreProject.replace("{title}", project.title);
 
                                     const userMessage: Message = {
                                       id: Date.now().toString(),
@@ -624,7 +656,7 @@ export default function Portfolio() {
                                         id: (Date.now() + 1).toString(),
                                         content:
                                           project.detailedContent ||
-                                          `More details about ${project.title} will be available soon.`,
+                                          t.moreDetailsSoon,
                                         isUser: false,
                                         timestamp: new Date(),
                                         projects: [project],
@@ -638,7 +670,7 @@ export default function Portfolio() {
                                     }, 800);
                                   }}
                                   disabled={askMutation.isPending || isDisplayingResponse}
-                                  className="px-3 py-1 bg-blue-500 text-white text-xs rounded-full hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="flex-shrink-0 whitespace-nowrap px-2.5 py-1 bg-blue-50 text-blue-700 text-[11px] font-medium rounded-full hover:bg-blue-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   {t.askMore}
                                 </button>
@@ -659,60 +691,41 @@ export default function Portfolio() {
                             )}
                         </div>
                       ))}
+                      {renderListToggle(message.id, message.projects.length)}
                     </div>
                   )}
 
                   {/* Experience List Display */}
                   {message.isExperienceResponse && message.experiences && (
-                    <div className="space-y-4">
+                    <div className={message.experiences.length > 1 ? "space-y-2" : "space-y-4"}>
                       {/* Introduction text first only for multiple experiences (list view) */}
                       {message.experiences.length > 1 && (
                         <p className="text-sm leading-relaxed">{message.content}</p>
                       )}
-                      {message.experiences.map((experience) => (
+                      {visibleListItems(message.id, message.experiences).map((experience) => (
                         <div key={experience.id}>
                           {/* Basic Experience Info (for initial list view) */}
                           {message.experiences &&
                             message.experiences.length > 1 && (
-                              <div className="bg-white rounded-lg border border-gray-200 p-4">
+                              <div className="bg-white rounded-xl border border-gray-200 p-3 shadow-sm">
                                 <div className="flex justify-between items-start gap-3">
-                                  <div className="flex-1">
-                                    <h4 className="font-semibold text-gray-800 text-lg">
+                                  <div className="flex-1 min-w-0">
+                                    <h4 className="text-sm font-semibold text-gray-800 truncate">
                                       {experience.position}
                                     </h4>
-                                    <p className="text-blue-600 font-medium text-sm">
+                                    <p className="text-xs text-blue-600 font-medium truncate">
                                       {experience.company}
                                     </p>
-                                    <p className="text-gray-600 text-sm">
-                                      {formatPeriod(experience)} •{" "}
+                                    <p className="text-[11px] text-gray-500">
+                                      {formatPeriod(experience, t.present)} •{" "}
                                       {experience.location}
                                     </p>
                                   </div>
                                   <button
-                                    onClick={async () => {
-                                      const originalContent = `Tell me more details about the ${experience.position} role at ${experience.company}`;
-                                      
-                                      // Translate the user message if not English
-                                      let translatedContent = originalContent;
-                                      if (language !== 'en') {
-                                        try {
-                                          const response = await fetch('/api/translate', {
-                                            method: 'POST',
-                                            headers: { 'Content-Type': 'application/json' },
-                                            body: JSON.stringify({
-                                              text: originalContent,
-                                              targetLanguage: language,
-                                              context: 'user_question'
-                                            })
-                                          });
-                                          const data = await response.json();
-                                          if (data.success) {
-                                            translatedContent = data.translatedText;
-                                          }
-                                        } catch (error) {
-                                          console.error('Translation failed:', error);
-                                        }
-                                      }
+                                    onClick={() => {
+                                      const translatedContent = t.tellMeMoreExperience
+                                        .replace("{position}", experience.position)
+                                        .replace("{company}", experience.company);
 
                                       const userMessage: Message = {
                                         id: Date.now().toString(),
@@ -746,7 +759,7 @@ export default function Portfolio() {
                                           id: (Date.now() + 1).toString(),
                                           content:
                                             experience.detailedContent ||
-                                            `More details about the ${experience.position} role at ${experience.company} will be available soon.`,
+                                            t.moreDetailsSoon,
                                           isUser: false,
                                           timestamp: new Date(),
                                           experiences: [experience],
@@ -760,7 +773,7 @@ export default function Portfolio() {
                                       }, 800);
                                     }}
                                     disabled={askMutation.isPending || isDisplayingResponse}
-                                    className="px-3 py-1 bg-blue-500 text-white text-xs rounded-full hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex-shrink-0 whitespace-nowrap px-2.5 py-1 bg-blue-50 text-blue-700 text-[11px] font-medium rounded-full hover:bg-blue-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
                                     {t.askMore}
                                   </button>
@@ -781,6 +794,7 @@ export default function Portfolio() {
                             )}
                         </div>
                       ))}
+                      {renderListToggle(message.id, message.experiences.length)}
                     </div>
                   )}
 
@@ -815,6 +829,23 @@ export default function Portfolio() {
                               </span>
                             </div>
                             <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm text-gray-600">
+                              {introduction?.company && (
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <Building2 className="w-3 h-3 sm:w-4 sm:h-4 text-blue-500 flex-shrink-0" />
+                                  {introduction.companyWebsite ? (
+                                    <a
+                                      href={introduction.companyWebsite}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="truncate font-medium text-gray-800 hover:text-blue-600 hover:underline"
+                                    >
+                                      {introduction.company}
+                                    </a>
+                                  ) : (
+                                    <span className="truncate font-medium text-gray-800">{introduction.company}</span>
+                                  )}
+                                </div>
+                              )}
                               {introduction?.location && (
                                 <div className="flex items-center gap-2">
                                   <Globe className="w-3 h-3 sm:w-4 sm:h-4 text-blue-500 flex-shrink-0" />
@@ -854,6 +885,7 @@ export default function Portfolio() {
                       <p className="text-sm leading-relaxed">
                         {message.content}
                       </p>
+                      <ColleagueFeedback />
                     </div>
                   )}
 
@@ -961,144 +993,35 @@ export default function Portfolio() {
                   )}
 
                   {/* Skills Display */}
-                  {message.isSkillsResponse && message.skills && (
-                    <div className="space-y-4">
-                      {/* Introduction text first */}
+                  {message.isSkillsResponse && message.skillGroups && (
+                    <div className="space-y-3">
                       <p className="text-sm leading-relaxed">{message.content}</p>
-                      <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-xl p-6">
-                        <div className="flex items-center gap-3 mb-4">
-                          <div className="w-10 h-10 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full flex items-center justify-center">
-                            <Code className="w-5 h-5 text-white" />
-                          </div>
-                          <div>
-                            <h4 className="font-semibold text-gray-800 text-lg">
-                              Technical Skills & Expertise
-                            </h4>
-                            <p className="text-orange-600 text-sm">
-                              My technical capabilities
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="grid gap-4 md:grid-cols-2">
-                          <div className="bg-white rounded-lg border border-orange-100 p-4">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Code className="w-4 h-4 text-orange-600" />
-                              <h5 className="font-semibold text-gray-800">
-                                Programming Languages
-                              </h5>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {message.skills?.programming?.map(
-                                (skill, index) => (
+                      <div className="grid gap-2 sm:gap-3 sm:grid-cols-2">
+                        {message.skillGroups.map((group, index) => {
+                          const style = SKILL_GROUP_STYLES[index % SKILL_GROUP_STYLES.length];
+                          const Icon = style.icon;
+                          return (
+                            <div
+                              key={group.name}
+                              className="bg-white rounded-xl border border-gray-200 p-3 shadow-sm"
+                            >
+                              <div className="flex items-center gap-2 mb-2">
+                                <Icon className={`w-4 h-4 flex-shrink-0 ${style.iconClass}`} />
+                                <h5 className="text-sm font-semibold text-gray-800">{group.name}</h5>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {group.skills.map((skill) => (
                                   <span
-                                    key={index}
-                                    className="px-2 py-1 bg-orange-50 text-orange-700 text-sm rounded-full border border-orange-200"
+                                    key={skill}
+                                    className={`px-2 py-0.5 text-xs rounded-full ${style.chipClass}`}
                                   >
                                     {skill}
                                   </span>
-                                ),
-                              ) || []}
+                                ))}
+                              </div>
                             </div>
-                          </div>
-
-                          <div className="bg-white rounded-lg border border-orange-100 p-4">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Monitor className="w-4 h-4 text-blue-600" />
-                              <h5 className="font-semibold text-gray-800">
-                                Frontend
-                              </h5>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {message.skills?.frontend?.map((skill, index) => (
-                                <span
-                                  key={index}
-                                  className="px-2 py-1 bg-blue-50 text-blue-700 text-sm rounded-full border border-blue-200"
-                                >
-                                  {skill}
-                                </span>
-                              )) || []}
-                            </div>
-                          </div>
-
-                          <div className="bg-white rounded-lg border border-orange-100 p-4">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Server className="w-4 h-4 text-green-600" />
-                              <h5 className="font-semibold text-gray-800">
-                                Backend & Database
-                              </h5>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {message.skills?.backend?.map((skill, index) => (
-                                <span
-                                  key={index}
-                                  className="px-2 py-1 bg-green-50 text-green-700 text-sm rounded-full border border-green-200"
-                                >
-                                  {skill}
-                                </span>
-                              )) || []}
-                            </div>
-                          </div>
-
-                          <div className="bg-white rounded-lg border border-orange-100 p-4">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Wrench className="w-4 h-4 text-purple-600" />
-                              <h5 className="font-semibold text-gray-800">
-                                Tools & Platforms
-                              </h5>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {message.skills?.tools?.map((skill, index) => (
-                                <span
-                                  key={index}
-                                  className="px-2 py-1 bg-purple-50 text-purple-700 text-sm rounded-full border border-purple-200"
-                                >
-                                  {skill}
-                                </span>
-                              )) || []}
-                            </div>
-                          </div>
-
-                          <div className="bg-white rounded-lg border border-orange-100 p-4">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Globe className="w-4 h-4 text-indigo-600" />
-                              <h5 className="font-semibold text-gray-800">
-                                Languages
-                              </h5>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {message.skills?.languages?.map(
-                                (skill, index) => (
-                                  <span
-                                    key={index}
-                                    className="px-2 py-1 bg-indigo-50 text-indigo-700 text-sm rounded-full border border-indigo-200"
-                                  >
-                                    {skill}
-                                  </span>
-                                ),
-                              ) || []}
-                            </div>
-                          </div>
-
-                          <div className="bg-white rounded-lg border border-orange-100 p-4">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Users className="w-4 h-4 text-pink-600" />
-                              <h5 className="font-semibold text-gray-800">
-                                Soft Skills
-                              </h5>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {message.skills?.["soft skills"]?.map((skill, index) => (
-                                <span
-                                  key={index}
-                                  className="px-2 py-1 bg-pink-50 text-pink-700 text-sm rounded-full border border-pink-200"
-                                >
-                                  {skill}
-                                </span>
-                              )) || []}
-                            </div>
-                          </div>
-                        </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

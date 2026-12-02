@@ -88,37 +88,36 @@ export async function translateProjectsAndExperiences(data: any, targetLanguage:
   }
 
   try {
-    // Translate project content if present
+    // Names, companies, and tech stacks are proper nouns and stay untranslated.
+    const translateFields = async <T extends Record<string, any>>(item: T, fields: Record<string, string>): Promise<T> => {
+      const entries = await Promise.all(
+        Object.entries(fields).map(async ([field, context]) => {
+          const value = item[field];
+          if (typeof value !== "string" || !value.trim()) return [field, value];
+          return [field, await translateText({ text: value, targetLanguage, context })];
+        })
+      );
+      return { ...item, ...Object.fromEntries(entries) };
+    };
+
     if (data.projects && Array.isArray(data.projects)) {
       data.projects = await Promise.all(
-        data.projects.map(async (project: any) => {
-          if (project.detailedContent) {
-            const translatedContent = await translateText({
-              text: project.detailedContent,
-              targetLanguage,
-              context: "project detailed content"
-            });
-            return { ...project, detailedContent: translatedContent };
-          }
-          return project;
-        })
+        data.projects.map((project: any) => translateFields(project, {
+          subtitle: "project subtitle",
+          summary: "project summary",
+          detailedContent: "project detailed content",
+        }))
       );
     }
 
-    // Translate experience content if present
     if (data.experiences && Array.isArray(data.experiences)) {
       data.experiences = await Promise.all(
-        data.experiences.map(async (experience: any) => {
-          if (experience.detailedContent) {
-            const translatedContent = await translateText({
-              text: experience.detailedContent,
-              targetLanguage,
-              context: "experience detailed content"
-            });
-            return { ...experience, detailedContent: translatedContent };
-          }
-          return experience;
-        })
+        data.experiences.map((experience: any) => translateFields(experience, {
+          position: "job title",
+          location: "work location (city, country)",
+          description: "work experience description",
+          detailedContent: "experience detailed content",
+        }))
       );
     }
 

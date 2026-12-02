@@ -6,7 +6,7 @@ import { translateText, translateProjectsAndExperiences } from "./translate.js";
 import { aiRateLimiter, summaryRateLimiter } from "./rateLimiter.js";
 import { z } from "zod";
 import { authenticateAdmin, clearAdminCookie, logoutAdmin, requireAdmin, setAdminCookie } from "./adminAuth.js";
-import { cachePublicResponse, refreshPublicCache, INTRODUCTION_CACHE_TAG, PROMPTS_CACHE_TAG } from "./publicCache.js";
+import { cachePublicResponse, refreshPublicCache, INTRODUCTION_CACHE_TAG, PROMPTS_CACHE_TAG, COLLEAGUE_FEEDBACK_CACHE_TAG } from "./publicCache.js";
 import {
   insertTrainingDataSchema,
   insertConversationSchema,
@@ -281,11 +281,25 @@ export async function registerRoutes(app: Express, migrateLegacySessions = true)
               context: "technical skills introduction"
             });
 
-            // Don't translate skills - keep them as-is per user request
+            // Skill names stay as-is; only category headings are localized.
+            const skillGroups = await Promise.all(
+              skillCategories.map(async (category) => ({
+                name: await translateText({
+                  text: category.name,
+                  targetLanguage: language,
+                  context: "technical skill category heading"
+                }),
+                skills: allSkills
+                  .filter(skill => skill.categoryId === category.id)
+                  .map(skill => skill.name),
+              }))
+            );
+
             res.json({
               answer: translatedMessage,
               skills: organizedSkills,
               skillCategories: skillCategories,
+              skillGroups: skillGroups.filter(group => group.skills.length > 0),
               isSkillsResponse: true
             });
             return;
@@ -777,7 +791,7 @@ export async function registerRoutes(app: Express, migrateLegacySessions = true)
 
   app.put("/api/introduction", async (req, res) => {
     try {
-      const { content, img, name, title, location, experience, technologies } = req.body;
+      const { content, img, name, title, company, companyWebsite, location, experience, technologies } = req.body;
       if (!content || typeof content !== 'string') {
         return res.status(400).json({ success: false, error: "Content is required" });
       }
@@ -787,6 +801,8 @@ export async function registerRoutes(app: Express, migrateLegacySessions = true)
         img,
         name,
         title,
+        company,
+        companyWebsite,
         location,
         experience,
         technologies
@@ -796,6 +812,97 @@ export async function registerRoutes(app: Express, migrateLegacySessions = true)
     } catch (error) {
       console.error("Update introduction error:", error);
       res.status(500).json({ success: false, error: "Failed to update introduction" });
+    }
+  });
+
+  app.get("/api/colleague-feedback", async (req, res) => {
+    try {
+      const language = req.query.language as string || 'en';
+      const feedback = await storage.getActiveColleagueFeedback();
+
+      if (language === 'en') {
+        cachePublicResponse(res, COLLEAGUE_FEEDBACK_CACHE_TAG);
+        return res.json({ success: true, feedback });
+      }
+
+      const translate = (text: string, context: string) =>
+        translateText({ text, targetLanguage: language, context });
+      const translatedFeedback = await Promise.all(
+        feedback.map(async (item) => {
+          const [theme, relationship, context, content] = await Promise.all([
+            translate(item.theme, "colleague feedback theme (short label for a professional strength)"),
+            translate(item.relationship, "colleague's job title or relationship to me"),
+            item.context ? translate(item.context, "how a colleague worked with me (short label)") : null,
+            translate(item.content, "anonymous colleague feedback quote about me"),
+          ]);
+          return { ...item, theme, relationship, context, content };
+        })
+      );
+      // Short labels can legitimately stay the same, so only the quotes indicate a failed translation.
+      if (translatedFeedback.every((item, index) => item.content !== feedback[index].content)) {
+        cachePublicResponse(res, COLLEAGUE_FEEDBACK_CACHE_TAG);
+      }
+      res.json({ success: true, feedback: translatedFeedback });
+    } catch (error) {
+      console.error("Get colleague feedback error:", error);
+      res.status(500).json({ success: false, error: "Failed to get colleague feedback" });
+    }
+  });
+
+  const colleagueFeedbackRequestSchema = z.object({
+    theme: z.string().trim().min(1),
+    relationship: z.string().trim().min(1),
+    context: z.string().trim().nullish().transform((value) => value || null),
+    content: z.string().trim().min(1),
+    displayOrder: z.number().int().optional(),
+  });
+
+  app.post("/api/colleague-feedback", async (req, res) => {
+    try {
+      const parsed = colleagueFeedbackRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ success: false, error: "Theme, relationship, and feedback are required" });
+      }
+      const feedback = await storage.addColleagueFeedback(parsed.data);
+      if (!await refreshPublicCache(res, COLLEAGUE_FEEDBACK_CACHE_TAG)) return;
+      res.json({ success: true, feedback });
+    } catch (error) {
+      console.error("Add colleague feedback error:", error);
+      res.status(500).json({ success: false, error: "Failed to add colleague feedback" });
+    }
+  });
+
+  app.put("/api/colleague-feedback/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const parsed = colleagueFeedbackRequestSchema.safeParse(req.body);
+      if (isNaN(id) || !parsed.success) {
+        return res.status(400).json({ success: false, error: "Invalid colleague feedback" });
+      }
+      const feedback = await storage.updateColleagueFeedback(id, parsed.data);
+      if (!feedback) {
+        return res.status(404).json({ success: false, error: "Colleague feedback not found" });
+      }
+      if (!await refreshPublicCache(res, COLLEAGUE_FEEDBACK_CACHE_TAG)) return;
+      res.json({ success: true, feedback });
+    } catch (error) {
+      console.error("Update colleague feedback error:", error);
+      res.status(500).json({ success: false, error: "Failed to update colleague feedback" });
+    }
+  });
+
+  app.delete("/api/colleague-feedback/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ success: false, error: "Invalid colleague feedback ID" });
+      }
+      await storage.deleteColleagueFeedback(id);
+      if (!await refreshPublicCache(res, COLLEAGUE_FEEDBACK_CACHE_TAG)) return;
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete colleague feedback error:", error);
+      res.status(500).json({ success: false, error: "Failed to delete colleague feedback" });
     }
   });
 

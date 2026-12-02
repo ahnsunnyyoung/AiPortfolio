@@ -14,3 +14,17 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 );
 
 CREATE INDEX IF NOT EXISTS rate_limits_reset_at_idx ON rate_limits (reset_at);
+
+CREATE TABLE IF NOT EXISTS colleague_feedback (
+  id serial PRIMARY KEY,
+  relationship text NOT NULL,
+  context text,
+  theme text NOT NULL,
+  content text NOT NULL,
+  display_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  timestamp timestamp NOT NULL DEFAULT now()
+);
+
+ALTER TABLE introduction ADD COLUMN IF NOT EXISTS company text;
+ALTER TABLE introduction ADD COLUMN IF NOT EXISTS company_website text;

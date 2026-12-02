@@ -7,10 +7,10 @@ export interface StructuredPeriod {
   endPresent?: boolean | null;
 }
 
-export function formatPeriod(value: StructuredPeriod): string {
+export function formatPeriod(value: StructuredPeriod, presentLabel = "Present"): string {
   if (value.startYear && value.startMonth) {
     const start = `${value.startYear}.${String(value.startMonth).padStart(2, "0")}`;
-    if (value.endPresent) return `${start} - Present`;
+    if (value.endPresent) return `${start} - ${presentLabel}`;
     if (value.endYear && value.endMonth) {
       return `${start} - ${value.endYear}.${String(value.endMonth).padStart(2, "0")}`;
     }
