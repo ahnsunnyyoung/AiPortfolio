@@ -35,6 +35,11 @@ export default function TrainingPrompts() {
     }
   });
 
+  const invalidatePromptQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ['/api/prompt-examples'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/prompt-examples/active'] });
+  };
+
   useEffect(() => {
     if (promptsQuery.data?.examples) {
       setPrompts(promptsQuery.data.examples.sort((a: PromptExample, b: PromptExample) => a.displayOrder - b.displayOrder));
@@ -57,7 +62,7 @@ export default function TrainingPrompts() {
         isActive: true,
         displayOrder: 0
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/prompt-examples'] });
+      invalidatePromptQueries();
     },
     onError: (error: any) => {
       toast({
@@ -80,7 +85,7 @@ export default function TrainingPrompts() {
       });
       setEditingPrompt(null);
       setEditingData({});
-      queryClient.invalidateQueries({ queryKey: ['/api/prompt-examples'] });
+      invalidatePromptQueries();
     },
     onError: (error: any) => {
       toast({
@@ -101,7 +106,7 @@ export default function TrainingPrompts() {
         title: "Prompt Deleted",
         description: "Prompt example has been removed successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/prompt-examples'] });
+      invalidatePromptQueries();
     },
     onError: (error: any) => {
       toast({

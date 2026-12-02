@@ -1,73 +1,41 @@
-interface RateLimitEntry {
-  count: number;
-  resetTime: number;
-}
+import { createHash } from "node:crypto";
+import { pool } from "./db";
 
 class RateLimiter {
-  private limits: Map<string, RateLimitEntry> = new Map();
-  private readonly maxRequests: number;
-  private readonly windowMs: number;
+  constructor(
+    private readonly scope: string,
+    private readonly maxRequests: number,
+    private readonly windowMs: number,
+  ) {}
 
-  constructor(maxRequests: number = 10, windowMs: number = 60000) { // 10 requests per minute by default
-    this.maxRequests = maxRequests;
-    this.windowMs = windowMs;
-    
-    // Clean up expired entries every 5 minutes
-    setInterval(() => {
-      const now = Date.now();
-      const keysToDelete: string[] = [];
-      this.limits.forEach((entry, key) => {
-        if (now > entry.resetTime) {
-          keysToDelete.push(key);
-        }
-      });
-      keysToDelete.forEach(key => this.limits.delete(key));
-    }, 300000);
-  }
+  async consume(identifier: string): Promise<{ allowed: boolean; remaining: number; resetTime: number }> {
+    const key = createHash("sha256").update(identifier).digest("hex");
+    const result = await pool.query<{ count: number; reset_at: Date }>(
+      `INSERT INTO rate_limits (scope, key, count, reset_at)
+       VALUES ($1, $2, 1, now() + $3 * interval '1 millisecond')
+       ON CONFLICT (scope, key) DO UPDATE SET
+         count = CASE WHEN rate_limits.reset_at <= now() THEN 1
+                      ELSE LEAST(rate_limits.count + 1, $4 + 1) END,
+         reset_at = CASE WHEN rate_limits.reset_at <= now()
+                         THEN now() + $3 * interval '1 millisecond'
+                         ELSE rate_limits.reset_at END
+       RETURNING count, reset_at`,
+      [this.scope, key, this.windowMs, this.maxRequests],
+    );
+    const entry = result.rows[0];
+    if (!entry) throw new Error("Failed to update rate limit");
 
-  isAllowed(identifier: string): boolean {
-    const now = Date.now();
-    const entry = this.limits.get(identifier);
-
-    if (!entry || now > entry.resetTime) {
-      // No entry or expired entry - allow and create new
-      this.limits.set(identifier, {
-        count: 1,
-        resetTime: now + this.windowMs
-      });
-      return true;
+    if (Math.random() < 0.01) {
+      await pool.query("DELETE FROM rate_limits WHERE reset_at < now()");
     }
 
-    if (entry.count >= this.maxRequests) {
-      // Rate limit exceeded
-      return false;
-    }
-
-    // Increment count
-    entry.count++;
-    return true;
-  }
-
-  getRemainingRequests(identifier: string): number {
-    const entry = this.limits.get(identifier);
-    if (!entry || Date.now() > entry.resetTime) {
-      return this.maxRequests;
-    }
-    return Math.max(0, this.maxRequests - entry.count);
-  }
-
-  getResetTime(identifier: string): number {
-    const entry = this.limits.get(identifier);
-    if (!entry || Date.now() > entry.resetTime) {
-      return 0;
-    }
-    return entry.resetTime;
+    return {
+      allowed: entry.count <= this.maxRequests,
+      remaining: Math.max(0, this.maxRequests - entry.count),
+      resetTime: new Date(entry.reset_at).getTime(),
+    };
   }
 }
 
-// Create rate limiter instance
-// 10 AI requests per 10 minutes per IP address
-export const aiRateLimiter = new RateLimiter(10, 600000);
-
-// Summary generation sends the entire portfolio to Gemini, so keep it much tighter.
-export const summaryRateLimiter = new RateLimiter(2, 3600000);
+export const aiRateLimiter = new RateLimiter("ai", 10, 600000);
+export const summaryRateLimiter = new RateLimiter("summary", 2, 3600000);

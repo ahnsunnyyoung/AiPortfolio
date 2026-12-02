@@ -5,7 +5,8 @@ import { generateKnowledgeSummary, generatePersonalizedResponse } from "./ai";
 import { translateText, translateProjectsAndExperiences } from "./translate";
 import { aiRateLimiter, summaryRateLimiter } from "./rateLimiter";
 import { z } from "zod";
-import { authenticateAdmin, clearAdminCookie, requireAdmin, setAdminCookie } from "./adminAuth";
+import { authenticateAdmin, clearAdminCookie, logoutAdmin, requireAdmin, setAdminCookie } from "./adminAuth";
+import { cachePublicResponse, refreshPublicCache, INTRODUCTION_CACHE_TAG, PROMPTS_CACHE_TAG } from "./publicCache";
 import {
   insertTrainingDataSchema,
   insertConversationSchema,
@@ -35,25 +36,34 @@ async function getOrCreateSessionId(providedSessionId?: string): Promise<string>
   return generateSessionId();
 }
 
-export async function registerRoutes(app: Express): Promise<Server> {
+export async function registerRoutes(app: Express, migrateLegacySessions = true): Promise<Server> {
   // Migrate existing conversations to have session IDs
-  await storage.migrateConversationsToSessions();
+  if (migrateLegacySessions) await storage.migrateConversationsToSessions();
 
-  app.post("/api/admin/login", (req, res) => {
-    const password = typeof req.body?.password === "string" ? req.body.password : "";
-    const token = authenticateAdmin(password);
-    if (!token) {
-      return res.status(process.env.ADMIN_PASSWORD ? 401 : 503).json({
-        error: process.env.ADMIN_PASSWORD ? "Invalid admin password" : "ADMIN_PASSWORD is not configured",
-      });
+  app.post("/api/admin/login", async (req, res, next) => {
+    try {
+      const password = typeof req.body?.password === "string" ? req.body.password : "";
+      const token = await authenticateAdmin(password);
+      if (!token) {
+        return res.status(process.env.ADMIN_PASSWORD ? 401 : 503).json({
+          error: process.env.ADMIN_PASSWORD ? "Invalid admin password" : "ADMIN_PASSWORD is not configured",
+        });
+      }
+      setAdminCookie(res, token);
+      res.json({ success: true });
+    } catch (error) {
+      next(error);
     }
-    setAdminCookie(res, token);
-    res.json({ success: true });
   });
 
-  app.post("/api/admin/logout", (_req, res) => {
-    clearAdminCookie(res);
-    res.json({ success: true });
+  app.post("/api/admin/logout", async (req, res, next) => {
+    try {
+      await logoutAdmin(req);
+      clearAdminCookie(res);
+      res.json({ success: true });
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.use("/api", (req, res, next) => {
@@ -106,11 +116,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/knowledge-summary", async (_req, res) => {
     try {
       const clientIP = _req.ip || _req.connection.remoteAddress || "unknown";
-      if (!summaryRateLimiter.isAllowed(clientIP)) {
+      const rateLimit = await summaryRateLimiter.consume(clientIP);
+      if (!rateLimit.allowed) {
         return res.status(429).json({
           error: "Summary generation limit exceeded",
           message: "Please wait before generating the portfolio summary again.",
-          resetTime: summaryRateLimiter.getResetTime(clientIP),
+          resetTime: rateLimit.resetTime,
         });
       }
 
@@ -130,8 +141,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const clientIP = req.ip || req.connection.remoteAddress || 'unknown';
 
       // Check rate limit for AI requests
-      if (!aiRateLimiter.isAllowed(clientIP)) {
-        const resetTime = aiRateLimiter.getResetTime(clientIP);
+      const rateLimit = await aiRateLimiter.consume(clientIP);
+      if (!rateLimit.allowed) {
+        const resetTime = rateLimit.resetTime;
         const waitMinutes = Math.ceil((resetTime - Date.now()) / 60000);
 
         return res.status(429).json({
@@ -320,8 +332,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sessionId: currentSessionId,
         timestamp: new Date().toISOString(),
         rateLimit: {
-          remaining: aiRateLimiter.getRemainingRequests(clientIP),
-          resetTime: aiRateLimiter.getResetTime(clientIP)
+          remaining: rateLimit.remaining,
+          resetTime: rateLimit.resetTime
         }
       });
     } catch (error) {
@@ -601,8 +613,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             };
           })
         );
+        if (translatedExamples.every((example, index) => example.question !== examples[index].question)) {
+          cachePublicResponse(res, PROMPTS_CACHE_TAG);
+        }
         res.json({ success: true, examples: translatedExamples });
       } else {
+        cachePublicResponse(res, PROMPTS_CACHE_TAG);
         res.json({ success: true, examples });
       }
     } catch (error) {
@@ -616,6 +632,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const exampleData = insertPromptExampleSchema.parse(req.body);
       const result = await storage.addPromptExample(exampleData);
+      if (!await refreshPublicCache(res, PROMPTS_CACHE_TAG)) return;
       res.json({
         success: true,
         message: "Prompt example added successfully",
@@ -637,6 +654,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const exampleData = insertPromptExampleSchema.parse(req.body);
       const result = await storage.updatePromptExample(id, exampleData);
+      if (!await refreshPublicCache(res, PROMPTS_CACHE_TAG)) return;
       res.json({
         success: true,
         message: "Prompt example updated successfully",
@@ -657,6 +675,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       await storage.deletePromptExample(id);
+      if (!await refreshPublicCache(res, PROMPTS_CACHE_TAG)) return;
       res.json({
         success: true,
         message: "Prompt example deleted successfully",
@@ -748,6 +767,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/introduction", async (_req, res) => {
     try {
       const introduction = await storage.getIntroduction();
+      cachePublicResponse(res, INTRODUCTION_CACHE_TAG);
       res.json({ success: true, introduction });
     } catch (error) {
       console.error("Get introduction error:", error);
@@ -771,6 +791,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         experience,
         technologies
       });
+      if (!await refreshPublicCache(res, INTRODUCTION_CACHE_TAG)) return;
       res.json({ success: true, introduction, message: "Introduction updated successfully" });
     } catch (error) {
       console.error("Update introduction error:", error);

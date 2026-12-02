@@ -1,22 +1,19 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
+import { pool } from "./db";
 
 const COOKIE_NAME = "admin_session";
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
-const sessions = new Map<string, number>();
 
 function getConfiguredPassword(): string | undefined {
   return process.env.ADMIN_PASSWORD;
 }
 
-function cleanupSessions(): void {
-  const now = Date.now();
-  sessions.forEach((expiresAt, token) => {
-    if (expiresAt <= now) sessions.delete(token);
-  });
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
 }
 
-export function authenticateAdmin(password: string): string | null {
+export async function authenticateAdmin(password: string): Promise<string | null> {
   const configuredPassword = getConfiguredPassword();
   if (!configuredPassword) return null;
 
@@ -26,9 +23,12 @@ export function authenticateAdmin(password: string): string | null {
     return null;
   }
 
-  cleanupSessions();
   const token = randomBytes(32).toString("hex");
-  sessions.set(token, Date.now() + SESSION_TTL_MS);
+  await pool.query("DELETE FROM admin_sessions WHERE expires_at <= now()");
+  await pool.query(
+    "INSERT INTO admin_sessions (token_hash, expires_at) VALUES ($1, now() + $2 * interval '1 millisecond')",
+    [hashToken(token), SESSION_TTL_MS],
+  );
   return token;
 }
 
@@ -54,12 +54,28 @@ function getAdminToken(req: Request): string | undefined {
   return cookie?.slice(COOKIE_NAME.length + 1);
 }
 
-export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
-  cleanupSessions();
+export async function logoutAdmin(req: Request): Promise<void> {
   const token = getAdminToken(req);
-  if (token && sessions.has(token)) {
-    next();
-    return;
+  if (token) {
+    await pool.query("DELETE FROM admin_sessions WHERE token_hash = $1", [hashToken(token)]);
   }
-  res.status(401).json({ error: "Admin authentication required" });
+}
+
+export async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = getAdminToken(req);
+    if (token) {
+      const result = await pool.query(
+        "SELECT 1 FROM admin_sessions WHERE token_hash = $1 AND expires_at > now()",
+        [hashToken(token)],
+      );
+      if (result.rowCount) {
+        next();
+        return;
+      }
+    }
+    res.status(401).json({ error: "Admin authentication required" });
+  } catch (error) {
+    next(error);
+  }
 }

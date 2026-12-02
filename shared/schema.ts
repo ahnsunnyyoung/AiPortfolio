@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, boolean, integer, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, boolean, integer, index, primaryKey, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -125,6 +125,21 @@ export const knowledgeSummaries = pgTable("knowledge_summaries", {
   content: text("content").notNull(),
   generatedAt: timestamp("generated_at").defaultNow().notNull(),
 });
+
+export const adminSessions = pgTable("admin_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [index("admin_sessions_expires_at_idx").on(table.expiresAt)]);
+
+export const rateLimits = pgTable("rate_limits", {
+  scope: text("scope").notNull(),
+  key: text("key").notNull(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+}, (table) => [
+  primaryKey({ name: "rate_limits_pkey", columns: [table.scope, table.key] }),
+  index("rate_limits_reset_at_idx").on(table.resetAt),
+]);
 
 export const insertTrainingDataSchema = createInsertSchema(trainingData);
 export const insertConversationSchema = createInsertSchema(conversations);
