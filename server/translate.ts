@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { storage } from "./storage";
+import { storage } from "./storage.js";
 
 // Google Gemini via its official SDK.
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;

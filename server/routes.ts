@@ -1,17 +1,17 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
-import { generateKnowledgeSummary, generatePersonalizedResponse } from "./ai";
-import { translateText, translateProjectsAndExperiences } from "./translate";
-import { aiRateLimiter, summaryRateLimiter } from "./rateLimiter";
+import { storage } from "./storage.js";
+import { generateKnowledgeSummary, generatePersonalizedResponse } from "./ai.js";
+import { translateText, translateProjectsAndExperiences } from "./translate.js";
+import { aiRateLimiter, summaryRateLimiter } from "./rateLimiter.js";
 import { z } from "zod";
-import { authenticateAdmin, clearAdminCookie, logoutAdmin, requireAdmin, setAdminCookie } from "./adminAuth";
-import { cachePublicResponse, refreshPublicCache, INTRODUCTION_CACHE_TAG, PROMPTS_CACHE_TAG } from "./publicCache";
+import { authenticateAdmin, clearAdminCookie, logoutAdmin, requireAdmin, setAdminCookie } from "./adminAuth.js";
+import { cachePublicResponse, refreshPublicCache, INTRODUCTION_CACHE_TAG, PROMPTS_CACHE_TAG } from "./publicCache.js";
 import {
   insertTrainingDataSchema,
   insertConversationSchema,
   insertPromptExampleSchema,
-} from "../shared/schema";
+} from "../shared/schema.js";
 
 const askRequestSchema = z.object({
   question: z.string().min(1).max(1000),

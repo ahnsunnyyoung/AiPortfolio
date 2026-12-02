@@ -1,6 +1,6 @@
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import { storage } from "./storage";
-import { formatPeriod } from "../shared/period";
+import { storage } from "./storage.js";
+import { formatPeriod } from "../shared/period.js";
 
 // Google Gemini via its official SDK.
 // Set GEMINI_API_KEY (get one at https://aistudio.google.com/apikey).

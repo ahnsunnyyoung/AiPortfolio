@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { pool } from "./db";
+import { pool } from "./db.js";
 
 class RateLimiter {
   constructor(

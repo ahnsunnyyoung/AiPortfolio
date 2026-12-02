@@ -1,7 +1,7 @@
 import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
-import * as schema from "../shared/schema";
+import * as schema from "../shared/schema.js";
 
 // WebSocket 설정을 Netlify 환경에 맞게 수정
 if (typeof window === 'undefined') {

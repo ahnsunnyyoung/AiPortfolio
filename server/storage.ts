@@ -1,8 +1,8 @@
-import { trainingData, conversations, projects, experiences, promptExamples, contacts, skillCategories, skills, introduction, translations, knowledgeSummaries, type TrainingData, type InsertTrainingData, type Conversation, type InsertConversation, type Project, type InsertProject, type Experience, type InsertExperience, type PromptExample, type InsertPromptExample, type Contact, type InsertContact, type SkillCategory, type InsertSkillCategory, type Skill, type InsertSkill, type Introduction, type InsertIntroduction, type Translation, type InsertTranslation, type KnowledgeSummary } from "../shared/schema";
-import { db } from "./db";
+import { trainingData, conversations, projects, experiences, promptExamples, contacts, skillCategories, skills, introduction, translations, knowledgeSummaries, type TrainingData, type InsertTrainingData, type Conversation, type InsertConversation, type Project, type InsertProject, type Experience, type InsertExperience, type PromptExample, type InsertPromptExample, type Contact, type InsertContact, type SkillCategory, type InsertSkillCategory, type Skill, type InsertSkill, type Introduction, type InsertIntroduction, type Translation, type InsertTranslation, type KnowledgeSummary } from "../shared/schema.js";
+import { db } from "./db.js";
 import { desc, eq, asc, and } from "drizzle-orm";
 import { isNull } from "drizzle-orm";
-import { periodSortValue } from "../shared/period";
+import { periodSortValue } from "../shared/period.js";
 
 export interface IStorage {
   addTrainingData(data: InsertTrainingData): Promise<TrainingData>;
