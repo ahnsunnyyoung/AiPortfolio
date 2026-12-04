@@ -73,7 +73,7 @@ export const translations: Record<string, Translations> = {
     sendMessage: "Send message",
     thinking: "Thinking...",
     askAbout: "Ask about",
-    frontendDeveloper: "Frontend Developer",
+    frontendDeveloper: "Software Developer",
     aiOnline: "AI Online",
     aiIntroduction: "Hi! I'm Sunyoung's AI agent. I've been trained with her personal knowledge and experiences. Ask me anything about her background, skills, projects, or thoughts",
 
@@ -132,7 +132,7 @@ export const translations: Record<string, Translations> = {
     sendMessage: "메시지 보내기",
     thinking: "생각 중...",
     askAbout: "질문하기",
-    frontendDeveloper: "Frontend Developer",
+    frontendDeveloper: "Software Developer",
     aiOnline: "AI 온라인",
     aiIntroduction: "안녕하세요! 저는 써니의 AI 에이전트입니다. 써니의 개인적인 지식과 경험으로 훈련되었습니다. 써니의 배경, 기술, 프로젝트 또는 생각에 대해 무엇이든 물어보세요",
 
@@ -192,7 +192,7 @@ export const translations: Record<string, Translations> = {
     sendMessage: "Nachricht senden",
     thinking: "Denke nach...",
     askAbout: "Fragen über",
-    frontendDeveloper: "Frontend-Entwickler",
+    frontendDeveloper: "Software Developer",
     aiOnline: "KI Online",
     aiIntroduction: "Hallo! Ich bin Sunyoungs KI-Agent. Ich wurde mit ihrem persönlichen Wissen und ihren Erfahrungen trainiert. Fragen Sie mich alles über ihren Hintergrund, ihre Fähigkeiten, Projekte oder Gedanken",
 
@@ -250,7 +250,7 @@ export const translations: Record<string, Translations> = {
     sendMessage: "Bericht verzenden",
     thinking: "Aan het denken...",
     askAbout: "Vraag over",
-    frontendDeveloper: "Frontend Developer",
+    frontendDeveloper: "Software Developer",
     aiOnline: "AI Online",
     aiIntroduction: "Hallo! Ik ben Sunyoung's AI-agent. Ik ben getraind met haar persoonlijke kennis en ervaringen. Vraag me alles over haar achtergrond, vaardigheden, projecten of gedachten",
 
@@ -308,7 +308,7 @@ export const translations: Record<string, Translations> = {
     sendMessage: "Envoyer un message",
     thinking: "Pensée...",
     askAbout: "Vraag over",
-    frontendDeveloper: "Frontend Developer",
+    frontendDeveloper: "Software Developer",
     aiOnline: "AI Online",
     aiIntroduction: "Bonjour! Je suis l'agent IA de Sunyoung. Je suis formé avec son savoir personnel et ses expériences. Posez-moi toutes vos questions sur son fond, ses compétences, ses projets ou ses pensées",
 
